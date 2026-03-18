@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metis Data — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
+<style>
+:root{--ink:#0a0a0f;--ink2:#13131a;--ink3:#1e1e2a;--line:rgba(255,255,255,0.08);--line2:rgba(255,255,255,0.15);--w:#f5f4f0;--m:#888899;--ac:#5b6aff;--green:#22c55e;--gdim:rgba(34,197,94,0.12);--amber:#f59e0b;--adim:rgba(245,158,11,0.1);--r:10px;--r2:16px;--fd:'Syne',sans-serif;--fb:'DM Sans',sans-serif}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--w);font-family:var(--fb);min-height:100vh}
+.hide{display:none!important}
+
+/* LOGIN */
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-box{background:var(--ink2);border:1px solid var(--line2);border-radius:var(--r2);padding:40px;width:100%;max-width:400px}
+.login-logo{font-family:var(--fd);font-weight:800;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.lm{width:32px;height:32px;background:linear-gradient(135deg,var(--ac),#8b5cf6);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+.login-title{font-family:var(--fd);font-size:22px;font-weight:700;margin-bottom:6px;letter-spacing:-.02em}
+.login-sub{color:var(--m);font-size:13px;margin-bottom:24px}
+.fg{margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:500;color:var(--m);margin-bottom:6px}
+input{width:100%;background:var(--ink3);border:1.5px solid var(--line);border-radius:var(--r);padding:11px 13px;color:var(--w);font-family:var(--fb);font-size:14px;outline:none;transition:border-color .2s}
+input:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(91,106,255,.15)}
+input::placeholder{color:rgba(136,136,153,.4)}
+.btn{padding:12px 22px;border-radius:8px;font-family:var(--fb);font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;border:none;width:100%}
+.bp{background:var(--ac);color:#fff}
+.bp:hover{opacity:.88}
+.errmsg{color:#f87171;font-size:12px;margin-top:8px;display:none}
+.errmsg.on{display:block}
+
+/* ADMIN DASHBOARD */
+#admin-screen{display:none;min-height:100vh}
+.admin-header{background:var(--ink2);border-bottom:1px solid var(--line);padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:58px;position:sticky;top:0;z-index:100}
+.admin-logo{font-family:var(--fd);font-weight:800;font-size:16px;display:flex;align-items:center;gap:10px}
+.admin-badge{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3);border-radius:100px;padding:3px 12px;font-size:11px;font-weight:600}
+.logout-btn{background:transparent;border:1px solid var(--line2);color:var(--m);padding:7px 16px;border-radius:8px;cursor:pointer;font-family:var(--fb);font-size:13px}
+.logout-btn:hover{color:var(--w)}
+.admin-body{padding:32px 40px}
+
+/* KPI */
+.kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+.kcard{background:var(--ink2);border:1px solid var(--line);border-radius:var(--r2);padding:20px}
+.kl{font-size:11px;color:var(--m);font-weight:500;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.kv{font-family:var(--fd);font-size:32px;font-weight:800;letter-spacing:-.04em;margin-bottom:4px}
+.kd{font-size:12px;color:var(--m)}
+.kd.up{color:var(--green)}
+
+/* TABLE */
+.card{background:var(--ink2);border:1px solid var(--line);border-radius:var(--r2);padding:24px;margin-bottom:20px}
+.card-title{font-family:var(--fd);font-size:14px;font-weight:700;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:10px 14px;font-size:11px;color:var(--m);font-weight:600;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line)}
+td{padding:11px 14px;font-size:13px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.pill{display:inline-flex;padding:2px 9px;border-radius:100px;font-size:11px;font-weight:500}
+.pill.g{background:var(--gdim);color:#86efac}
+.pill.a{background:var(--adim);color:#fcd34d}
+.pill.b{background:rgba(91,106,255,.15);color:#a0aaff}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+.bar-chart{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:flex;align-items:center;gap:10px;font-size:12px}
+.bar-label{width:80px;color:var(--m);text-align:right;flex-shrink:0}
+.bar-track{flex:1;height:8px;background:var(--ink3);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--ac),#8b5cf6);border-radius:4px;transition:width .8s ease}
+.bar-val{width:40px;color:var(--w);font-weight:500}
+
+/* SEARCH */
+.search-bar{display:flex;gap:10px;margin-bottom:16px}
+.search-bar input{flex:1;background:var(--ink3);border:1.5px solid var(--line);border-radius:var(--r);padding:10px 14px;color:var(--w);font-family:var(--fb);font-size:14px;outline:none}
+.search-bar input:focus{border-color:var(--ac)}
+.filter-btn{background:var(--ink3);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;color:var(--m);cursor:pointer;font-family:var(--fb);font-size:13px;transition:all .2s}
+.filter-btn.on{border-color:var(--ac);color:var(--w);background:rgba(91,106,255,.1)}
+
+/* SITE LINK */
+.site-link{color:var(--ac);text-decoration:none;font-size:12px}
+.site-link:hover{text-decoration:underline}
+
+/* LOADING */
+.loading{text-align:center;padding:60px;color:var(--m)}
+.spin{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ac);animation:sp 1s linear infinite;margin:0 auto 16px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media(max-width:900px){.kgrid{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}.admin-body{padding:20px}.admin-header{padding:0 20px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo"><div class="lm">M</div>Metis Data AI OS</div>
+    <div class="login-title">Panel de Administración</div>
+    <div class="login-sub">Acceso exclusivo para el equipo de Metis Data</div>
+    <div class="fg"><label>Email admin</label><input type="email" id="a-email" placeholder="admin@metisdata.com.ar"></div>
+    <div class="fg"><label>Contraseña</label><input type="password" id="a-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAdminLogin()"></div>
+    <div class="errmsg" id="a-err">Credenciales incorrectas.</div>
+    <button class="btn bp" style="margin-top:8px" onclick="doAdminLogin()">Ingresar al admin →</button>
+  </div>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div id="admin-screen">
+  <header class="admin-header">
+    <div class="admin-logo">
+      <div class="lm">M</div>
+      Metis Data AI OS
+      <span class="admin-badge">ADMIN</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="font-size:13px;color:var(--m)" id="last-refresh">—</span>
+      <button onclick="loadAdminData()" style="background:rgba(91,106,255,.1);border:1px solid rgba(91,106,255,.3);color:#a0aaff;padding:7px 14px;border-radius:8px;cursor:pointer;font-family:var(--fb);font-size:12px">↻ Actualizar</button>
+      <button class="logout-btn" onclick="doLogout()">Salir</button>
+    </div>
+  </header>
+
+  <div class="admin-body">
+
+    <!-- Loading -->
+    <div class="loading" id="admin-loading">
+      <div class="spin"></div>
+      <div>Cargando datos...</div>
+    </div>
+
+    <!-- Content -->
+    <div id="admin-content" style="display:none">
+
+      <!-- KPIs -->
+      <div class="kgrid">
+        <div class="kcard">
+          <div class="kl">Negocios registrados</div>
+          <div class="kv" id="a-total">0</div>
+          <div class="kd up">Total acumulado</div>
+        </div>
+        <div class="kcard">
+          <div class="kl">Registros esta semana</div>
+          <div class="kv" id="a-week">0</div>
+          <div class="kd up">↑ Nuevos</div>
+        </div>
+        <div class="kcard">
+          <div class="kl">Planes activos</div>
+          <div class="kv" id="a-plans">—</div>
+          <div class="kd">Gratis / Pro / Business</div>
+        </div>
+        <div class="kcard">
+          <div class="kl">Rubros principales</div>
+          <div class="kv" id="a-top-type">—</div>
+          <div class="kd">Tipo más frecuente</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-title">Registros por rubro</div>
+          <div class="bar-chart" id="type-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Distribución de planes</div>
+          <div class="bar-chart" id="plan-chart"></div>
+        </div>
+      </div>
+
+      <!-- Businesses table -->
+      <div class="card">
+        <div class="card-title">
+          Todos los negocios registrados
+          <span style="font-size:12px;color:var(--m);font-family:var(--fb)" id="showing-count"></span>
+        </div>
+        <div class="search-bar">
+          <input type="text" id="biz-search" placeholder="Buscar por nombre, email, ciudad o rubro..." oninput="filterBiz()">
+          <button class="filter-btn" id="f-all" onclick="setFilter('all')" style="border-color:var(--ac);color:var(--w);background:rgba(91,106,255,.1)">Todos</button>
+          <button class="filter-btn" id="f-free" onclick="setFilter('free')">Gratis</button>
+          <button class="filter-btn" id="f-pro" onclick="setFilter('pro')">Pro</button>
+          <button class="filter-btn" id="f-biz" onclick="setFilter('business')">Business</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Negocio</th>
+                <th>Rubro</th>
+                <th>Ciudad</th>
+                <th>Email</th>
+                <th>WhatsApp</th>
+                <th>Plan</th>
+                <th>Sitio</th>
+                <th>Registrado</th>
+              </tr>
+            </thead>
+            <tbody id="biz-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent registrations -->
+      <div class="card">
+        <div class="card-title">Últimos 10 registros</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Negocio</th><th>Rubro</th><th>Plan</th><th>Servicios</th><th>Fecha</th></tr></thead>
+            <tbody id="recent-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /admin-content -->
+  </div>
+</div>
+
+<script>
+const SB_URL = 'https://uegrgxbvsbopmfnvtrdv.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVlZ3JneGJ2c2JvcG1mbnZ0cmR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2NzIyNDMsImV4cCI6MjA4OTI0ODI0M30.cpXzWE951Wsb0gLalx7_iBQnW5Lh4ANJ5BJYnpnY8rE';
+
+// IMPORTANT: Change this to your admin email
+const ADMIN_EMAIL = 'gusty2701@gmail.com';
+
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+
+let allBiz = [];
+let activeFilter = 'all';
+
+// ── AUTH ──
+async function doAdminLogin() {
+  const email = document.getElementById('a-email').value.trim();
+  const pass = document.getElementById('a-pass').value;
+  const err = document.getElementById('a-err');
+  err.classList.remove('on');
+
+  // Only allow admin email
+  if (email !== ADMIN_EMAIL) {
+    err.textContent = 'Acceso no autorizado.';
+    err.classList.add('on');
+    return;
+  }
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) { err.textContent = 'Credenciales incorrectas.'; err.classList.add('on'); return; }
+
+  showAdmin();
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+  document.getElementById('admin-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// ── INIT ──
+window.addEventListener('load', async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session && session.user.email === ADMIN_EMAIL) showAdmin();
+});
+
+function showAdmin() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('admin-screen').style.display = 'block';
+  loadAdminData();
+}
+
+// ── LOAD DATA ──
+async function loadAdminData() {
+  document.getElementById('admin-loading').style.display = 'block';
+  document.getElementById('admin-content').style.display = 'none';
+
+  const { data: businesses, error } = await sb.from('businesses').select('*').order('created_at', { ascending: false });
+
+  if (error || !businesses) {
+    document.getElementById('admin-loading').innerHTML = '<div style="color:#f87171">Error al cargar datos. Verificá los permisos.</div>';
+    return;
+  }
+
+  allBiz = businesses;
+
+  // KPIs
+  const total = businesses.length;
+  const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const thisWeek = businesses.filter(b => b.created_at > oneWeekAgo).length;
+
+  const planCounts = { free: 0, pro: 0, business: 0 };
+  businesses.forEach(b => { const p = b.plan || 'free'; planCounts[p] = (planCounts[p] || 0) + 1; });
+
+  const typeCounts = {};
+  businesses.forEach(b => { if (b.biz_type) typeCounts[b.biz_type] = (typeCounts[b.biz_type] || 0) + 1; });
+  const topType = Object.entries(typeCounts).sort((a,b) => b[1]-a[1])[0];
+
+  document.getElementById('a-total').textContent = total;
+  document.getElementById('a-week').textContent = thisWeek;
+  document.getElementById('a-plans').textContent = `${planCounts.free} / ${planCounts.pro} / ${planCounts.business}`;
+  document.getElementById('a-top-type').textContent = topType ? topType[0] : '—';
+
+  // Charts
+  renderBarChart('type-chart', typeCounts, total);
+  renderBarChart('plan-chart', planCounts, total);
+
+  // Tables
+  renderBizTable(businesses);
+  renderRecentTable(businesses.slice(0, 10));
+
+  // Update timestamp
+  document.getElementById('last-refresh').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es');
+
+  document.getElementById('admin-loading').style.display = 'none';
+  document.getElementById('admin-content').style.display = 'block';
+}
+
+function renderBarChart(id, data, total) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]);
+  const max = sorted[0]?.[1] || 1;
+  const labels = {
+    free: 'Gratis', pro: 'Pro', business: 'Business',
+    salon: 'Salón', clinica: 'Clínica', restaurante: 'Restaurant',
+    retail: 'Retail', consultoria: 'Consultoría', educacion: 'Educación', otro: 'Otro'
+  };
+  sorted.forEach(([key, val]) => {
+    const pct = Math.round((val / max) * 100);
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `<div class="bar-label">${labels[key] || key}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><div class="bar-val">${val}</div>`;
+    el.appendChild(row);
+  });
+}
+
+function renderBizTable(data) {
+  const body = document.getElementById('biz-table');
+  body.innerHTML = '';
+  document.getElementById('showing-count').textContent = `Mostrando ${data.length} de ${allBiz.length}`;
+  const planColors = { free: 'b', pro: 'g', business: 'a' };
+  const planLabels = { free: 'Gratis', pro: 'Pro', business: 'Business' };
+
+  data.forEach(b => {
+    const siteUrl = b.slug ? `https://metisdata.com.ar/s/${b.slug}` : null;
+    const date = b.created_at ? new Date(b.created_at).toLocaleDateString('es-AR') : '—';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:500">${b.biz_name || '—'}</td>
+      <td style="color:var(--m)">${b.biz_type || '—'}</td>
+      <td style="color:var(--m)">${b.biz_city || '—'}</td>
+      <td style="color:var(--m);font-size:12px">${b.email || b.biz_email || '—'}</td>
+      <td style="color:var(--m);font-size:12px">${b.whatsapp || '—'}</td>
+      <td><span class="pill ${planColors[b.plan] || 'b'}">${planLabels[b.plan] || b.plan || 'Gratis'}</span></td>
+      <td>${siteUrl ? `<a href="${siteUrl}" target="_blank" class="site-link">Ver sitio →</a>` : '—'}</td>
+      <td style="color:var(--m);font-size:12px">${date}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+function renderRecentTable(data) {
+  const body = document.getElementById('recent-table');
+  body.innerHTML = '';
+  data.forEach(b => {
+    const date = b.created_at ? new Date(b.created_at).toLocaleString('es-AR') : '—';
+    const services = (b.services || []).slice(0, 3).join(', ') + ((b.services||[]).length > 3 ? '...' : '');
+    const planColors = { free: 'b', pro: 'g', business: 'a' };
+    const planLabels = { free: 'Gratis', pro: 'Pro', business: 'Business' };
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:500">${b.biz_name || '—'}</td>
+      <td style="color:var(--m)">${b.biz_type || '—'}</td>
+      <td><span class="pill ${planColors[b.plan] || 'b'}">${planLabels[b.plan] || 'Gratis'}</span></td>
+      <td style="color:var(--m);font-size:12px">${services || '—'}</td>
+      <td style="color:var(--m);font-size:12px">${date}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+// ── FILTER & SEARCH ──
+function setFilter(f) {
+  activeFilter = f;
+  ['all','free','pro','biz'].forEach(x => {
+    const btn = document.getElementById('f-' + x);
+    if (btn) { btn.classList.remove('on'); btn.style.borderColor = ''; btn.style.color = ''; btn.style.background = ''; }
+  });
+  const active = document.getElementById('f-' + f);
+  if (active) { active.classList.add('on'); }
+  filterBiz();
+}
+
+function filterBiz() {
+  const q = document.getElementById('biz-search').value.toLowerCase();
+  let filtered = allBiz;
+  if (activeFilter !== 'all') {
+    const planMap = { free: 'free', pro: 'pro', biz: 'business' };
+    filtered = filtered.filter(b => (b.plan || 'free') === planMap[activeFilter]);
+  }
+  if (q) {
+    filtered = filtered.filter(b =>
+      (b.biz_name || '').toLowerCase().includes(q) ||
+      (b.email || '').toLowerCase().includes(q) ||
+      (b.biz_city || '').toLowerCase().includes(q) ||
+      (b.biz_type || '').toLowerCase().includes(q)
+    );
+  }
+  renderBizTable(filtered);
+}
+</script>
+</body>
+</html>

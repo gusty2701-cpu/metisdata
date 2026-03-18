@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/s/:slug", "destination": "/api/cliente?slug=:slug" },
+    { "source": "/api/assistant", "destination": "/api/assistant" },
+    { "source": "/api/booking", "destination": "/api/booking" },
+    { "source": "/api/site-agent", "destination": "/api/site-agent" },
+    { "source": "/api/daily-brief", "destination": "/api/daily-brief" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
